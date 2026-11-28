@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FAF6EC">
+<title>Pay · Baaki</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Mukta+Vaani:wght@400;500;600&family=Mukta:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#FAF6EC; --card:#FFFDF7; --ink:#1E1A14; --ink-2:#5E5547; --rule:#E7DDC8; --margin:#CF4A3F; --primary:#1F3A5F; --on:#FFFDF7; --ok:#2F6A35; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#16140F; --card:#1F1C16; --ink:#F2EBDD; --ink-2:#C4B9A6; --rule:#332E25; --margin:#D9665B; --primary:#C9D8EE; --on:#13202F; --ok:#8FCB8F; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Mukta Vaani','Mukta',system-ui,sans-serif; font-size: 17px; line-height: 1.45; }
+  main { max-width: 440px; margin: 0 auto; padding: 32px 16px; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 22px 20px 22px 34px; position: relative; overflow: hidden; }
+  .card::before { content: ''; position: absolute; top: 0; bottom: 0; left: 18px; width: 1.5px; background: var(--margin); opacity: .55; }
+  .to { color: var(--ink-2); margin: 0; font-size: 15px; }
+  h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 26px; margin: 2px 0 14px; }
+  .amt { font-family: 'Fraunces', Georgia, serif; font-size: 44px; font-weight: 500; margin: 0; font-variant-numeric: tabular-nums; }
+  .for { color: var(--ink-2); margin: 0 0 20px; }
+  a.btn, button { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; border-radius: 10px; font: inherit; font-weight: 600; text-decoration: none; margin-top: 10px; cursor: pointer; }
+  a.btn { background: var(--primary); color: var(--on); }
+  button { background: transparent; border: 1px solid var(--rule); color: var(--ink); }
+  .id { font-family: ui-monospace, Menlo, monospace; font-size: 15px; word-break: break-all; margin: 16px 0 0; color: var(--ink-2); }
+  .small { font-size: 14px; color: var(--ink-2); margin-top: 18px; }
+  .foot { text-align: center; font-size: 13px; color: var(--ink-2); margin-top: 22px; }
+  .bad { text-align: center; color: var(--ink-2); padding: 40px 0; }
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script>
+'use strict';
+// Everything this page needs is in the part of the link after '#'.
+// That part never reaches any server, so the payer's details stay on their phone.
+const T = {
+  en: { to: 'Payment to', pay: n => `Pay ${n}`, btn: a => `Pay ₹${a} with a UPI app`, copy: 'Copy UPI ID', copied: 'Copied', help: 'Opens GPay, PhonePe, Paytm or BHIM on your phone. On a computer or iPhone, copy the UPI ID and pay from your UPI app.', after: n => `After paying, ${n} will mark it as received.`, bad: "This payment link isn't complete. Ask for a new one." },
+  gu: { to: 'ચૂકવણી મેળવનાર', pay: n => `${n} ને ચૂકવો`, btn: a => `UPI ઍપથી ₹${a} ભરો`, copy: 'UPI ID કૉપી કરો', copied: 'કૉપી થયું', help: 'તમારા ફોનમાં GPay, PhonePe, Paytm કે BHIM ખુલશે. કમ્પ્યુટર કે iPhone પર UPI ID કૉપી કરીને તમારી UPI ઍપથી ભરો.', after: n => `ભર્યા પછી ${n} તેને મળેલું નોંધશે.`, bad: 'આ પેમેન્ટ લિંક અધૂરી છે. નવી લિંક માંગો.' },
+  hi: { to: 'भुगतान पाने वाले', pay: n => `${n} को भुगतान`, btn: a => `UPI ऐप से ₹${a} भरें`, copy: 'UPI ID कॉपी करें', copied: 'कॉपी हो गया', help: 'आपके फ़ोन में GPay, PhonePe, Paytm या BHIM खुलेगा। कंप्यूटर या iPhone पर UPI ID कॉपी करके अपने UPI ऐप से भरें।', after: n => `भुगतान के बाद ${n} इसे दर्ज कर लेंगे।`, bad: 'यह पेमेंट लिंक अधूरा है। नया लिंक माँगें।' },
+};
+addEventListener('hashchange', () => location.reload());
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p = new URLSearchParams(location.hash.slice(1));
+const lang = T[p.get('l')] ? p.get('l') : 'en';
+const t = T[lang];
+document.documentElement.lang = lang;
+const pa = p.get('pa') || '', pn = (p.get('pn') || '').slice(0, 40), am = p.get('am') || '', tn = (p.get('tn') || '').slice(0, 50);
+const okId = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/.test(pa);
+const okAmt = /^\d{1,7}(\.\d{1,2})?$/.test(am) && Number(am) > 0;
+const m = document.getElementById('m');
+if (!okId || !okAmt || !pn) {
+  m.innerHTML = `<p class="bad">${esc(t.bad)}</p>`;
+} else {
+  const amount = Number(am).toLocaleString('en-IN');
+  // pa is validated above, so it goes in as-is (some UPI apps reject an encoded @)
+  const upi = 'upi://pay?pa=' + pa + '&pn=' + encodeURIComponent(pn) + '&am=' + Number(am).toFixed(2) + '&cu=INR' + (tn ? '&tn=' + encodeURIComponent(tn) : '');
+  document.title = t.pay(pn) + ' · Baaki';
+  m.innerHTML = `<div class="card">
+      <p class="to">${esc(t.to)}</p>
+      <h1>${esc(pn)}</h1>
+      <p class="amt">₹${esc(amount)}</p>
+      <p class="for">${esc(tn)}</p>
+      <a class="btn" href="${esc(upi)}">${esc(t.btn(amount))}</a>
+      <button id="cp">${esc(t.copy)}</button>
+      <p class="id">${esc(pa)}</p>
+      <p class="small">${esc(t.help)}</p>
+      <p class="small">${esc(t.after(pn))}</p>
+    </div>
+    <p class="foot">Baaki</p>`;
+  document.getElementById('cp').addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(pa); } catch (x) {
+      const r = document.createRange(); r.selectNodeContents(document.querySelector('.id'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); } catch (y) {}
+    }
+    e.target.textContent = t.copied;
+  });
+}
+</script>
+</body>
+</html>
